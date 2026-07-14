@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>형사재판 양형기준 시스템</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{
+  --ink:#1B2A41;
+  --ink-soft:#2C4059;
+  --paper:#EEEDE6;
+  --paper-raised:#F7F6F1;
+  --line:#D9D5C9;
+  --line-strong:#C3BEAE;
+  --brass:#9C7A3C;
+  --brass-soft:#C4A66B;
+  --slate:#44607A;
+  --slate-soft:#7C93A8;
+  --critical:#A63D2F;
+  --warning:#B5842E;
+  --ai:#3F6B4F;
+  --ai-bg:#E7EEE7;
+  --text-muted:#6B6558;
+  --shadow: 0 2px 10px rgba(27,42,65,0.08);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.55;
+}
+h1,h2,h3,.serif{ font-family:'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-weight:700; letter-spacing:-0.3px; }
+.mono{ font-family:'JetBrains Mono', monospace; letter-spacing:-0.2px; }
+button{ font-family:inherit; cursor:pointer; border:none; background:none; }
+input,select,textarea{ font-family:inherit; font-size:14px; }
+::selection{ background:var(--brass-soft); color:#fff; }
+
+/* ---------- SCALE MARK (signature element) ---------- */
+.scale-mark{ display:inline-flex; align-items:center; gap:8px; }
+.scale-mark svg{ display:block; }
+
+/* ================= LOGIN ================= */
+#login-screen{
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(156,122,60,0.08), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(68,96,122,0.10), transparent 45%),
+    var(--ink);
+  padding:24px;
+}
+.login-card{
+  width:100%; max-width:420px; background:var(--paper-raised);
+  border-radius:2px; box-shadow:0 20px 60px rgba(0,0,0,0.35);
+  padding:44px 40px 36px; position:relative; overflow:hidden;
+}
+.login-card::before{
+  content:''; position:absolute; top:0; left:0; right:0; height:4px;
+  background:linear-gradient(90deg, var(--brass), var(--slate));
+}
+.login-brand{ text-align:center; margin-bottom:30px; }
+.login-brand .scale-mark{ justify-content:center; margin-bottom:14px; }
+.login-brand h1{ font-size:20px; font-weight:600; color:var(--ink); letter-spacing:-0.3px; }
+.login-brand p{ font-size:12px; color:var(--text-muted); margin-top:6px; letter-spacing:0.5px; }
+.field{ margin-bottom:16px; }
+.field label{ display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px; font-weight:500; }
+.field input, .field select{
+  width:100%; padding:11px 13px; border:1px solid var(--line-strong); border-radius:2px;
+  background:#fff; color:var(--ink); font-size:14px; transition:border-color .15s;
+}
+.field input:focus, .field select:focus{ outline:none; border-color:var(--slate); }
+.role-select{ display:flex; gap:8px; margin-bottom:20px; }
+.role-btn{
+  flex:1; padding:10px 4px; border:1px solid var(--line-strong); border-radius:2px;
+  font-size:12.5px; text-align:center; color:var(--text-muted); background:#fff; transition:all .15s;
+}
+.role-btn.active{ border-color:var(--ink); background:var(--ink); color:#fff; }
+.btn-primary{
+  width:100%; padding:12px; background:var(--ink); color:#fff; border-radius:2px;
+  font-size:14px; font-weight:500; letter-spacing:0.3px; transition:background .15s;
+}
+.btn-primary:hover{ background:var(--ink-soft); }
+.btn-sso{
+  width:100%; padding:11px; margin-top:10px; border:1px solid var(--line-strong);
+  border-radius:2px; font-size:13px; color:var(--ink-soft); background:#fff;
+}
+.login-foot{ text-align:center; margin-top:22px; font-size:11px; color:var(--text-muted); }
+
+/* ================= APP SHELL ================= */
+#app-shell{ display:none; min-height:100vh; }
+#app-shell.active{ display:flex; }
+
+.sidebar{
+  width:220px; flex-shrink:0; background:var(--ink); color:#D9DEE5;
+  min-height:100vh; display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+}
+.sidebar-brand{
+  padding:22px 20px 18px; border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.sidebar-brand .scale-mark{ margin-bottom:10px; }
+.sidebar-brand h1{ font-size:14px; font-weight:600; color:#fff; line-height:1.4; }
+.nav-group{ padding:14px 10px; }
+.nav-label{ font-size:10px; text-transform:uppercase; letter-spacing:1px; color:rgba(217,222,229,0.4); padding:6px 12px 6px; }
+.nav-item{
+  display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border-radius:3px;
+  font-size:13px; color:#C6CDD6; text-align:left; margin-bottom:2px; transition:background .12s;
+}
+.nav-item:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+.nav-item.active{ background:rgba(196,166,107,0.16); color:#fff; border-left:2px solid var(--brass-soft); padding-left:10px; }
+.nav-item .dot{ width:5px; height:5px; border-radius:50%; background:currentColor; opacity:0.5; flex-shrink:0; }
+.sidebar-foot{ margin-top:auto; padding:16px 20px; border-top:1px solid rgba(255,255,255,0.08); font-size:11px; color:rgba(217,222,229,0.45); }
+
+.main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.topbar{
+  height:56px; background:var(--paper-raised); border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; padding:0 24px; position:sticky; top:0; z-index:5;
+}
+.breadcrumb{ font-size:12.5px; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+.breadcrumb b{ color:var(--ink); font-weight:600; }
+.topbar-right{ display:flex; align-items:center; gap:16px; }
+.icon-btn{ width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--text-muted); position:relative; }
+.icon-btn:hover{ background:var(--paper); }
+.badge-dot{ position:absolute; top:5px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--critical); border:1.5px solid var(--paper-raised); }
+.user-chip{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink); padding:5px 10px 5px 5px; border-radius:20px; border:1px solid var(--line); }
+.user-avatar{ width:24px; height:24px; border-radius:50%; background:var(--slate); color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
+
+.content{ padding:26px 30px 60px; max-width:1180px; }
+.page{ display:none; }
+.page.active{ display:block; animation:fadein .25s ease; }
+@keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+.page-head{ margin-bottom:22px; }
+.page-head h2{ font-size:21px; font-weight:600; color:var(--ink); }
+.page-head p{ font-size:12.5px; color:var(--text-muted); margin-top:4px; }
+.page-head .eyebrow{ font-size:11px; color:var(--brass); letter-spacing:1px; text-transform:uppercase; font-weight:600; margin-bottom:6px; }
+
+/* ---------- generic components ---------- */
+.card{ background:var(--paper-raised); border:1px solid var(--line); border-radius:3px; padding:20px; }
+.grid{ display:grid; gap:16px; }
+.grid-4{ grid-template-columns:repeat(4,1fr); }
+.grid-3{ grid-template-columns:repeat(3,1fr); }
+.grid-2{ grid-template-columns:repeat(2,1fr); }
+@media(max-width:900px){ .grid-4,.grid-3,.grid-2{ grid-template-columns:1fr 1fr; } }
+
+.stat-card{ background:var(--paper-raised); border:1px solid var(--line); border-radius:3px; padding:18px 18px 16px; border-top:2px solid var(--brass-soft); }
+.stat-card .label{ font-size:11.5px; color:var(--text-muted); margin-bottom:8px; }
+.stat-card .value{ font-size:26px; font-weight:600; font-family:'Pretendard','Malgun Gothic',sans-serif; color:var(--ink); }
+.stat-card .sub{ font-size:11px; color:var(--ai); margin-top:6px; }
+
+.section-title{ font-size:14px; font-weight:600; color:var(--ink); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.section-title::before{ content:''; width:3px; height:14px; background:var(--brass); border-radius:1px; }
+
+table{ width:100%; border-collapse:collapse; }
+th{ text-align:left; font-size:11.5px; color:var(--text-muted); font-weight:500; padding:10px 12px; border-bottom:1px solid var(--line-strong); background:var(--paper); }
+td{ padding:12px; font-size:13px; border-bottom:1px solid var(--line); color:var(--ink); }
+tr.row-click{ cursor:pointer; transition:background .12s; }
+tr.row-click:hover{ background:var(--paper); }
+.status-pill{ font-size:11px; padding:3px 9px; border-radius:20px; font-weight:500; display:inline-block; }
+.status-received{ background:#E4E8EC; color:var(--slate); }
+.status-hearing{ background:#F3E9D6; color:var(--brass); }
+.status-sentenced{ background:var(--ai-bg); color:var(--ai); }
+.status-final{ background:#E6E2D8; color:var(--text-muted); }
+
+.btn{ padding:9px 16px; border-radius:2px; font-size:13px; font-weight:500; }
+.btn-dark{ background:var(--ink); color:#fff; }
+.btn-dark:hover{ background:var(--ink-soft); }
+.btn-outline{ border:1px solid var(--line-strong); color:var(--ink); background:#fff; }
+.btn-outline:hover{ border-color:var(--ink); }
+.btn-brass{ background:var(--brass); color:#fff; }
+.btn-brass:hover{ background:#88693380; background:#88692F; }
+.btn-sm{ padding:6px 12px; font-size:12px; }
+
+.search-bar{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:18px; }
+.search-field{ display:flex; flex-direction:column; gap:5px; }
+.search-field label{ font-size:11px; color:var(--text-muted); }
+.search-field input, .search-field select{ padding:9px 11px; border:1px solid var(--line-strong); border-radius:2px; background:#fff; min-width:140px; }
+
+.tabs{ display:flex; gap:2px; border-bottom:1px solid var(--line-strong); margin-bottom:20px; }
+.tab-btn{ padding:11px 16px; font-size:13px; color:var(--text-muted); border-bottom:2px solid transparent; margin-bottom:-1px; }
+.tab-btn.active{ color:var(--ink); border-bottom-color:var(--brass); font-weight:600; }
+.tab-panel{ display:none; }
+.tab-panel.active{ display:block; animation:fadein .2s ease; }
+
+.ai-badge{ display:inline-flex; align-items:center; gap:5px; font-size:10.5px; background:var(--ai-bg); color:var(--ai); padding:3px 8px; border-radius:20px; font-weight:600; letter-spacing:0.2px; }
+.ai-badge::before{ content:'✦'; font-size:10px; }
+
+.factor-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border:1px solid var(--line); border-radius:3px; margin-bottom:8px; background:#fff; }
+.factor-row.recommended{ border-color:var(--ai); background:var(--ai-bg); }
+.factor-row .fname{ font-size:13px; font-weight:500; color:var(--ink); display:flex; align-items:center; gap:8px; }
+.factor-controls{ display:flex; align-items:center; gap:10px; }
+.dir-toggle{ display:flex; border:1px solid var(--line-strong); border-radius:20px; overflow:hidden; }
+.dir-toggle button{ padding:5px 11px; font-size:11px; color:var(--text-muted); }
+.dir-toggle button.sel-agg{ background:var(--critical); color:#fff; }
+.dir-toggle button.sel-mit{ background:var(--slate); color:#fff; }
+.intensity{ display:flex; gap:3px; }
+.intensity span{ width:16px; height:16px; border-radius:2px; background:var(--line); }
+.intensity span.on{ background:var(--brass); }
+
+.checklist{ display:flex; flex-wrap:wrap; gap:8px; }
+.chip-check{ font-size:12px; padding:7px 12px; border:1px solid var(--line-strong); border-radius:20px; color:var(--ink-soft); background:#fff; }
+.chip-check.on{ background:var(--ink); border-color:var(--ink); color:#fff; }
+
+.range-slider-wrap{ margin-top:6px; }
+input[type=range]{ width:100%; accent-color:var(--brass); }
+
+/* scale/range visualization for simulation */
+.balance-chart{ padding:26px 10px 10px; }
+.balance-track{ position:relative; height:10px; background:var(--line); border-radius:6px; margin:36px 0 44px; }
+.balance-seg{ position:absolute; top:0; height:10px; border-radius:6px; }
+.balance-seg.statutory{ background:#E4E1D6; }
+.balance-seg.recommended{ background:var(--brass-soft); }
+.balance-marker{ position:absolute; top:-30px; transform:translateX(-50%); text-align:center; }
+.balance-marker .tick{ width:2px; height:24px; background:var(--ink); margin:0 auto 4px; }
+.balance-marker.result .tick{ background:var(--critical); width:3px; height:30px; }
+.balance-marker .m-label{ font-size:10.5px; color:var(--text-muted); white-space:nowrap; }
+.balance-marker .m-value{ font-size:12px; font-weight:600; color:var(--ink); font-family:'JetBrains Mono',monospace; }
+.balance-handle{ position:absolute; top:-7px; width:24px; height:24px; border-radius:50%; background:#fff; border:2.5px solid var(--critical); transform:translateX(-50%); box-shadow:0 2px 6px rgba(0,0,0,0.2); cursor:grab; }
+
+.diff-add{ background:#E7EEE7; color:var(--ai); text-decoration:none; padding:1px 3px; }
+.diff-del{ background:#F5E4E0; color:var(--critical); text-decoration:line-through; padding:1px 3px; }
+
+.severity-critical{ color:var(--critical); font-weight:600; }
+.severity-warning{ color:var(--warning); font-weight:600; }
+
+.empty-state{ text-align:center; padding:70px 20px; color:var(--text-muted); }
+.empty-state .scale-mark{ justify-content:center; margin-bottom:14px; opacity:0.4; }
+.empty-state h3{ font-size:15px; color:var(--ink); margin-bottom:6px; }
+.empty-state p{ font-size:12.5px; }
+
+.editor-box{ border:1px solid var(--line-strong); border-radius:3px; background:#fff; padding:16px; min-height:220px; font-size:13.5px; line-height:1.8; color:var(--ink); }
+.editor-toolbar{ display:flex; gap:6px; padding:8px; border:1px solid var(--line-strong); border-bottom:none; background:var(--paper); border-radius:3px 3px 0 0; }
+.editor-toolbar button{ width:28px; height:28px; border-radius:2px; font-size:12px; color:var(--text-muted); }
+.editor-toolbar button:hover{ background:#fff; }
+
+.bar-chart{ display:flex; align-items:flex-end; gap:10px; height:160px; padding:10px 6px 0; }
+.bar-chart .bar{ flex:1; background:linear-gradient(180deg, var(--slate-soft), var(--slate)); border-radius:3px 3px 0 0; position:relative; }
+.bar-chart .bar span{ position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:10.5px; color:var(--text-muted); }
+.bar-chart .bar b{ position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); font-size:10.5px; color:var(--text-muted); font-weight:400; white-space:nowrap; }
+
+.hairline{ height:1px; background:var(--line); margin:20px 0; }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN SCREEN ================= -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="scale-mark">
+        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <line x1="17" y1="4" x2="17" y2="26" stroke="#1B2A41" stroke-width="1.6"/>
+          <line x1="6" y1="9" x2="28" y2="9" stroke="#1B2A41" stroke-width="1.6"/>
+          <path d="M6 9 L2 17 A4 4 0 0 0 10 17 Z" stroke="#9C7A3C" stroke-width="1.4" fill="none"/>
+          <path d="M28 9 L24 17 A4 4 0 0 0 32 17 Z" stroke="#9C7A3C" stroke-width="1.4" fill="none"/>
+          <line x1="11" y1="30" x2="23" y2="30" stroke="#1B2A41" stroke-width="1.6"/>
+          <line x1="17" y1="26" x2="17" y2="30" stroke="#1B2A41" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <h1>형사재판 양형기준 시스템</h1>
+      <p>SENTENCING GUIDELINE PLATFORM</p>
+    </div>
+    <div class="role-select">
+      <button class="role-btn active" data-role="judge" onclick="selectRole(this)">법관</button>
+      <button class="role-btn" data-role="analyst" onclick="selectRole(this)">양형자료분석관</button>
+      <button class="role-btn" data-role="admin" onclick="selectRole(this)">관리자</button>
+    </div>
+    <div class="field"><label>아이디</label><input type="text" placeholder="사용자 아이디" value="kim.judge"></div>
+    <div class="field"><label>비밀번호</label><input type="password" placeholder="••••••••" value="••••••••"></div>
+    <button class="btn-primary" onclick="doLogin()">로그인</button>
+    <button class="btn-sso">재판사무시스템 계정으로 SSO 로그인</button>
+    <div class="login-foot">본 시스템은 재판사무시스템과 연계되어 감사 로그가 기록됩니다.</div>
+  </div>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="scale-mark">
+        <svg width="22" height="22" viewBox="0 0 34 34" fill="none">
+          <line x1="17" y1="4" x2="17" y2="26" stroke="#D9DEE5" stroke-width="1.6"/>
+          <line x1="6" y1="9" x2="28" y2="9" stroke="#D9DEE5" stroke-width="1.6"/>
+          <path d="M6 9 L2 17 A4 4 0 0 0 10 17 Z" stroke="#C4A66B" stroke-width="1.4" fill="none"/>
+          <path d="M28 9 L24 17 A4 4 0 0 0 32 17 Z" stroke="#C4A66B" stroke-width="1.4" fill="none"/>
+          <line x1="11" y1="30" x2="23" y2="30" stroke="#D9DEE5" stroke-width="1.6"/>
+          <line x1="17" y1="26" x2="17" y2="30" stroke="#D9DEE5" stroke-width="1.6"/>
+        </svg>
+        <h1>양형기준 시스템</h1>
+      </div>
+    </div>
+    <nav class="nav-group">
+      <div class="nav-label">업무</div>
+      <button class="nav-item active" data-page="dashboard" onclick="goPage('dashboard',this)"><span class="dot"></span>대시보드</button>
+      <button class="nav-item" data-page="cases" onclick="goPage('cases',this)"><span class="dot"></span>사건 조회</button>
+      <button class="nav-item" data-page="case-detail" onclick="goPage('case-detail',this)"><span class="dot"></span>사건 상세</button>
+      <button class="nav-item" data-page="sentencing" onclick="goPage('sentencing',this)"><span class="dot"></span>양형기준 입력</button>
+      <button class="nav-item" data-page="simulation" onclick="goPage('simulation',this)"><span class="dot"></span>양형 시뮬레이션</button>
+      <button class="nav-item" data-page="reasoning" onclick="goPage('reasoning',this)"><span class="dot"></span>양형의 이유 생성</button>
+      <button class="nav-item" data-page="review" onclick="goPage('review',this)"><span class="dot"></span>판결문 검토</button>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-label">조회 · 통계</div>
+      <button class="nav-item" data-page="similar" onclick="goPage('similar',this)"><span class="dot"></span>유사판결문 검색</button>
+      <button class="nav-item" data-page="statistics" onclick="goPage('statistics',this)"><span class="dot"></span>형량통계</button>
+      <button class="nav-item" data-page="lawsearch" onclick="goPage('lawsearch',this)"><span class="dot"></span>법령·양형기준 검색</button>
+    </nav>
+    <nav class="nav-group">
+      <div class="nav-label">관리자</div>
+      <button class="nav-item" data-page="admin" onclick="goPage('admin',this)"><span class="dot"></span>시스템 관리</button>
+    </nav>
+    <div class="sidebar-foot">v1.4.0 · 재판사무시스템 연계중</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="breadcrumb" id="breadcrumb">대시보드</div>
+      <div class="topbar-right">
+        <button class="icon-btn" title="알림">🔔<span class="badge-dot"></span></button>
+        <div class="user-chip"><div class="user-avatar">김</div> 김OO 판사 <span style="color:var(--text-muted)">▾</span></div>
+        <button class="btn-outline btn-sm" onclick="doLogout()">로그아웃</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ========== DASHBOARD ========== -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
+          <div class="eyebrow">Overview</div>
+          <h2>대시보드</h2>
+          <p>오늘의 업무 현황과 최근 작업 이력을 확인하세요.</p>
+        </div>
+        <div class="grid grid-4" style="margin-bottom:24px;">
+          <div class="stat-card"><div class="label">오늘 처리 사건</div><div class="value">7</div><div class="sub">전일 대비 +2</div></div>
+          <div class="stat-card"><div class="label">진행 중 시뮬레이션</div><div class="value">3</div><div class="sub">임시저장 2건 포함</div></div>
+          <div class="stat-card"><div class="label">저장된 판결문</div><div class="value">124</div><div class="sub">이번 달 누계</div></div>
+          <div class="stat-card"><div class="label">AI 검토 대기</div><div class="value">2</div><div class="sub" style="color:var(--warning)">확인 필요</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="section-title">최근 작업 이력</div>
+            <table>
+              <tr><th>사건번호</th><th>작업</th><th>일시</th></tr>
+              <tr><td class="mono">2026고합1042</td><td>시뮬레이션 저장</td><td>10:24</td></tr>
+              <tr><td class="mono">2026고단889</td><td>판결문 검토 완료</td><td>09:51</td></tr>
+              <tr><td class="mono">2026고합1038</td><td>양형기준 입력</td><td>어제</td></tr>
+              <tr><td class="mono">2026고단874</td><td>사건 조회</td><td>어제</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <div class="section-title">공지사항</div>
+            <div style="font-size:13px; line-height:2;">
+              <div>📌 2026 양형기준 개정안 적용 (7.1일부터)</div>
+              <div>📌 AI 문서이해 엔진 v2.3 업데이트 안내</div>
+              <div>📌 정기 시스템 점검 안내 (7/19 02:00~04:00)</div>
+            </div>
+            <div class="hairline"></div>
+            <div class="section-title">빠른 접속</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="goPage('cases')">사건 조회</button>
+              <button class="btn btn-outline btn-sm" onclick="goPage('similar')">유사판결문 검색</button>
+              <button class="btn btn-outline btn-sm" onclick="goPage('statistics')">형량통계</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== CASE SEARCH ========== -->
+      <section class="page" id="page-cases">
+        <div class="page-head">
+          <div class="eyebrow">Case Search</div>
+          <h2>사건 조회</h2>
+          <p>재판사무시스템과 연계되어 사건 상태가 실시간으로 반영됩니다.</p>
+        </div>
+        <div class="search-bar card">
+          <div class="search-field"><label>사건번호</label><input placeholder="2026고합____"></div>
+          <div class="search-field"><label>피고인명</label><input placeholder="이름 입력"></div>
+          <div class="search-field"><label>범죄유형</label>
+            <select><option>전체</option><option>강도치상</option><option>사기</option><option>절도</option><option>폭행·상해</option></select>
+          </div>
+          <div class="search-field"><label>사건 상태</label>
+            <select><option>전체</option><option>접수</option><option>심리중</option><option>선고</option><option>확정</option></select>
+          </div>
+          <div class="search-field"><label>기간</label><input type="date"></div>
+          <button class="btn btn-dark">검색</button>
+          <button class="btn btn-outline" onclick="goPage('sentencing')">신규 시뮬레이션 시작 →</button>
+        </div>
+        <table class="card" style="border-spacing:0; padding:0; overflow:hidden;">
+          <tr><th>사건번호</th><th>사건명</th><th>피고인</th><th>범죄유형</th><th>접수일</th><th>상태</th></tr>
+          <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2026고합1042</td><td>강도치상</td><td>이○○</td><td>강도치상</td><td>2026.05.12</td><td><span class="status-pill status-hearing">심리중</span></td></tr>
+          <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2026고단889</td><td>사기</td><td>박○○</td><td>사기</td><td>2026.04.28</td><td><span class="status-pill status-sentenced">선고</span></td></tr>
+          <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2026고합1038</td><td>특수절도</td><td>최○○</td><td>절도</td><td>2026.04.15</td><td><span class="status-pill status-hearing">심리중</span></td></tr>
+          <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2026고단874</td><td>폭행치상</td><td>정○○</td><td>폭행·상해</td><td>2026.03.30</td><td><span class="status-pill status-final">확정</span></td></tr>
+          <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2026고합1021</td><td>사기</td><td>한○○</td><td>사기</td><td>2026.03.02</td><td><span class="status-pill status-received">접수</span></td></tr>
+        </table>
+      </section>
+
+      <!-- ========== CASE DETAIL ========== -->
+      <section class="page" id="page-case-detail">
+        <div class="page-head">
+          <div class="eyebrow">Case No. 2026고합1042</div>
+          <h2>강도치상 — 이○○</h2>
+          <p>서울중앙지방법원 형사12부 · 담당법관 김OO · 접수일 2026.05.12</p>
+        </div>
+        <div class="grid" style="grid-template-columns:1.4fr 1fr; align-items:start;">
+          <div>
+            <div class="tabs">
+              <button class="tab-btn active" onclick="switchTab(this,'basic')">기본정보</button>
+              <button class="tab-btn" onclick="switchTab(this,'indictment')">공소장</button>
+              <button class="tab-btn" onclick="switchTab(this,'prior')">기존판결문</button>
+            </div>
+            <div class="tab-panel active" data-tab="basic">
+              <div class="card" style="margin-bottom:14px;">
+                <div class="section-title">피고인 정보</div>
+                <div class="grid grid-2" style="font-size:13px;">
+                  <div>성명 <b style="float:right">이○○ (34세)</b></div>
+                  <div>직업 <b style="float:right">회사원</b></div>
+                  <div>전과 <b style="float:right">2범 (동종 1회)</b></div>
+                  <div>주거상황 <b style="float:right">가족과 거주</b></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="section-title">공소사실 요약 <span class="ai-badge">AI 추출</span></div>
+                <p style="font-size:13px; color:var(--ink-soft)">피고인은 2026. 3. 4. 22:40경 서울 관악구 소재 편의점에서 피해자를 흉기로 위협하여 현금을 강취하는 과정에서 피해자에게 약 2주간의 치료를 요하는 상해를 가하였다.</p>
+              </div>
+            </div>
+            <div class="tab-panel" data-tab="indictment">
+              <div class="card"><p style="font-size:13px;">공소장 원문 뷰어 영역 — PDF 미리보기(react-pdf)가 삽입됩니다.</p></div>
+            </div>
+            <div class="tab-panel" data-tab="prior">
+              <div class="card"><p style="font-size:13px;">동일 피고인의 기존 판결문 이력이 표시됩니다.</p></div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:14px;">
+              <div class="section-title">적용법조 자동인식 결과 <span class="ai-badge">AI 추천</span></div>
+              <div style="font-size:13px; line-height:2.1;">
+                <div>형법 제337조 (강도상해) <span style="float:right; color:var(--ai); font-size:11.5px;">확률 94%</span></div>
+                <div>형법 제333조 (강도) <span style="float:right; color:var(--text-muted); font-size:11.5px;">확률 41%</span></div>
+              </div>
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <button class="btn btn-outline btn-sm">확인</button>
+                <button class="btn btn-outline btn-sm">수정</button>
+              </div>
+            </div>
+            <button class="btn btn-dark" style="width:100%;" onclick="goPage('sentencing')">양형기준 입력 화면으로 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SENTENCING INPUT ========== -->
+      <section class="page" id="page-sentencing">
+        <div class="page-head">
+          <div class="eyebrow">Case No. 2026고합1042</div>
+          <h2>양형기준 입력</h2>
+          <p>범죄유형과 양형인자를 확인하고 시뮬레이션을 실행하세요.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-title">① 범죄군 / 범죄유형 선택</div>
+          <div class="grid grid-3">
+            <select><option>강력범죄</option></select>
+            <select><option>강도범죄</option></select>
+            <select style="border-color:var(--ai); background:var(--ai-bg);"><option>강도상해·치상 <span>(AI 추천)</span></option></select>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-title">② 양형인자 선택 — 유죄양형인자</div>
+          <div class="factor-row recommended">
+            <div class="fname">범행 수법의 위험성 <span class="ai-badge">추천 87%</span></div>
+            <div class="factor-controls">
+              <div class="dir-toggle"><button class="sel-agg">가중</button><button>감경</button></div>
+              <div class="intensity"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div class="factor-row">
+            <div class="fname">피해 정도</div>
+            <div class="factor-controls">
+              <div class="dir-toggle"><button class="sel-agg">가중</button><button>감경</button></div>
+              <div class="intensity"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div class="factor-row recommended">
+            <div class="fname">재범 위험성 <span class="ai-badge">추천 76%</span></div>
+            <div class="factor-controls">
+              <div class="dir-toggle"><button class="sel-agg">가중</button><button>감경</button></div>
+              <div class="intensity"><span class="on"></span><span class="on"></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+          <div class="factor-row">
+            <div class="fname">범행 동기</div>
+            <div class="factor-controls">
+              <div class="dir-toggle"><button>가중</button><button class="sel-mit">감경</button></div>
+              <div class="intensity"><span class="on"></span><span></span><span></span><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="section-title">형법상 감경·가중 사유</div>
+            <div class="checklist">
+              <div class="chip-check on" onclick="this.classList.toggle('on')">자수</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">반성</div>
+              <div class="chip-check on" onclick="this.classList.toggle('on')">피해회복</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">공범 관계</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">누범</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">특별감경 · 가중 사유</div>
+            <div class="checklist">
+              <div class="chip-check" onclick="this.classList.toggle('on')">미성년자</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">장애인 대상</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">조직범죄</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">상습범</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="section-title">③ 형종 선택</div>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:4px;">주형 — 징역 (개월)</div>
+            <input type="range" min="12" max="120" value="42">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);"><span>12개월</span><b style="color:var(--ink)" class="mono">42개월</b><span>120개월</span></div>
+            <div class="hairline"></div>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:8px;">부가형</div>
+            <div class="checklist"><div class="chip-check">자격정지</div><div class="chip-check">몰수</div></div>
+          </div>
+          <div class="card">
+            <div class="section-title">④ 집행유예 참작사유 <span class="ai-badge">AI 추천</span></div>
+            <div class="checklist">
+              <div class="chip-check" onclick="this.classList.toggle('on')">처음범</div>
+              <div class="chip-check on" onclick="this.classList.toggle('on')">반성 정도</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">피해회복</div>
+              <div class="chip-check" onclick="this.classList.toggle('on')">사회적 유대</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-outline" onclick="goPage('case-detail')">← 이전</button>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-outline">임시저장</button>
+            <button class="btn btn-dark" onclick="goPage('simulation')">시뮬레이션 실행 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SIMULATION RESULT ========== -->
+      <section class="page" id="page-simulation">
+        <div class="page-head">
+          <div class="eyebrow">Case No. 2026고합1042</div>
+          <h2>양형 시뮬레이션 결과</h2>
+          <p>처단형 범위 내에서 선고형을 직접 조정할 수 있습니다.</p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-title">처단형 범위</div>
+          <div class="balance-chart">
+            <div class="balance-track">
+              <div class="balance-seg statutory" style="left:0%; width:100%;"></div>
+              <div class="balance-seg recommended" style="left:38%; width:24%;"></div>
+              <div class="balance-marker" style="left:0%;"><div class="m-label">법정형 하한</div><div class="tick"></div><div class="m-value">12개월</div></div>
+              <div class="balance-marker" style="left:100%;"><div class="m-label">법정형 상한</div><div class="tick"></div><div class="m-value">120개월</div></div>
+              <div class="balance-marker result" style="left:50%;"><div class="m-label">선고형 (조정가능)</div><div class="tick"></div><div class="m-value">44개월</div></div>
+              <div class="balance-handle" style="left:50%;"></div>
+            </div>
+          </div>
+          <div style="text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:-14px;">권고형량 범위: <b style="color:var(--ink)">38 ~ 50개월</b> (음영 구간) — 슬라이더를 드래그해 선고형을 조정하세요</div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="section-title">권고형량 산정 근거</div>
+            <p style="font-size:13px; color:var(--ink-soft); line-height:1.8;">기본 양형기준(30~44개월)에 범행 수법의 위험성(가중, 강도 3) 및 재범 위험성(가중, 강도 2)이 반영되어 상향 조정되었으며, 피해회복 정황이 일부 감경 요소로 작용하였습니다.</p>
+          </div>
+          <div class="card">
+            <div class="section-title">선택 양형인자별 영향도</div>
+            <div class="bar-chart">
+              <div class="bar" style="height:70%"><span>+8</span><b>범행수법</b></div>
+              <div class="bar" style="height:45%"><span>+5</span><b>재범위험</b></div>
+              <div class="bar" style="height:25%; background:linear-gradient(180deg,#8FAE94,var(--ai));"><span>-3</span><b>피해회복</b></div>
+              <div class="bar" style="height:15%; background:linear-gradient(180deg,#8FAE94,var(--ai));"><span>-2</span><b>동기 참작</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-title">유사 사례 평균형량 비교</div>
+          <table>
+            <tr><th>구분</th><th>평균형량</th><th>사건 수</th></tr>
+            <tr><td>동일 재판부</td><td class="mono">41개월</td><td>18건</td></tr>
+            <tr><td>서울중앙지법 전체</td><td class="mono">39개월</td><td>212건</td></tr>
+            <tr><td>전국 평균</td><td class="mono">37개월</td><td>1,846건</td></tr>
+          </table>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <div class="stat-card"><div class="label">적용법조</div><div class="value" style="font-size:16px;">형법 제337조</div></div>
+          <div class="stat-card"><div class="label">선고형</div><div class="value">징역 44개월</div></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-outline" onclick="goPage('sentencing')">← 이전</button>
+          <div style="display:flex; gap:10px;">
+            <input placeholder="시뮬레이션 이름" style="padding:9px 12px; border:1px solid var(--line-strong); border-radius:2px;">
+            <button class="btn btn-outline">저장</button>
+            <button class="btn btn-dark" onclick="goPage('reasoning')">양형의 이유 생성 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== REASONING ========== -->
+      <section class="page" id="page-reasoning">
+        <div class="page-head">
+          <div class="eyebrow">Case No. 2026고합1042</div>
+          <h2>양형의 이유 생성</h2>
+          <p>AI가 생성한 초안을 검토하고 자유롭게 수정하세요.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(this,'basic-mode')">기본형</button>
+          <button class="tab-btn" onclick="switchTab(this,'detail-mode')">상세형</button>
+          <button class="tab-btn" onclick="switchTab(this,'hybrid-mode')">하이브리드형</button>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <div class="section-title">자동생성 초안 <span class="ai-badge">생성형 AI</span></div>
+            <div class="editor-toolbar"><button>B</button><button>I</button><button>U</button><button>≡</button><button>”</button></div>
+            <div class="editor-box">
+              피고인은 흉기를 이용하여 피해자를 위협하고 상해를 가하는 등 범행 수법이 매우 위험하고, 동종 전과가 있어 재범의 위험성이 인정된다. 다만 수사 및 재판 과정에서 <em>피해자와 합의</em>하여 피해를 회복한 점, 범행을 인정하고 반성하는 태도를 보이는 점 등을 참작하였다.
+              <div class="hairline"></div>
+              <span style="color:var(--text-muted); font-size:12px;">— 대법원 2022도1234 판결 인용 자동 삽입됨</span>
+            </div>
+          </div>
+          <div>
+            <div class="section-title">변경 이력 (diff)</div>
+            <div class="card" style="font-size:13px; line-height:2;">
+              <span class="diff-del">범행이 계획적이었으며</span> <span class="diff-add">범행 수법이 매우 위험하고</span> 동종 전과가 있어...
+            </div>
+            <div class="hairline"></div>
+            <div class="section-title">미리보기</div>
+            <div class="card serif" style="font-size:13px; line-height:2; background:#fff;">판결문 양식에 맞춘 최종 미리보기가 이곳에 표시됩니다.</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:18px;">
+          <button class="btn btn-outline" onclick="goPage('simulation')">← 이전</button>
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-outline">저장</button>
+            <button class="btn btn-dark" onclick="goPage('review')">판결문 초안에 반영 →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== JUDGMENT REVIEW ========== -->
+      <section class="page" id="page-review">
+        <div class="page-head">
+          <div class="eyebrow">Case No. 2026고합1042</div>
+          <h2>판결문 검토</h2>
+          <p>AI가 판결문과 양형기초정보를 비교 분석했습니다.</p>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="section-title">초안 판결문</div>
+            <div class="editor-box" style="min-height:180px; font-family:'Pretendard','Malgun Gothic',sans-serif;">주문: 피고인을 징역 44개월에 처한다.<br><br>이유: 피고인은 2026. 3. 4. ... <mark style="background:#F5E4E0;">형법 제333조</mark>를 적용하여...</div>
+          </div>
+          <div class="card">
+            <div class="section-title">양형기초정보 요약</div>
+            <table>
+              <tr><td>적용법조</td><td class="mono">형법 제337조</td></tr>
+              <tr><td>선고형</td><td class="mono">징역 44개월</td></tr>
+              <tr><td>범죄유형</td><td>강도상해</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-title">AI 검토 결과 — 불일치 항목</div>
+          <table>
+            <tr><th>오류 유형</th><th>심각도</th><th>위치</th><th>내용</th><th></th></tr>
+            <tr><td>법조 오기재</td><td class="severity-critical">치명</td><td>이유 3문단</td><td>제333조 → 제337조로 정정 필요</td><td><button class="btn btn-sm btn-dark">수락</button> <button class="btn btn-sm btn-outline">거부</button></td></tr>
+            <tr><td>부수처분 누락</td><td class="severity-warning">경고</td><td>주문</td><td>몰수 관련 문구 누락</td><td><button class="btn btn-sm btn-dark">수락</button> <button class="btn btn-sm btn-outline">거부</button></td></tr>
+          </table>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <button class="btn btn-outline" onclick="goPage('reasoning')">← 이전</button>
+          <button class="btn btn-dark">수정본 저장 (v3)</button>
+        </div>
+      </section>
+
+      <!-- ========== SIMILAR CASES ========== -->
+      <section class="page" id="page-similar">
+        <div class="page-head">
+          <div class="eyebrow">Search</div>
+          <h2>유사판결문 검색</h2>
+          <p>조건검색, 자연어검색, 사건 기반 검색을 지원합니다.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(this,'cond')">조건검색</button>
+          <button class="tab-btn" onclick="switchTab(this,'natural')">자연어 검색</button>
+          <button class="tab-btn" onclick="switchTab(this,'case-based')">사건 기반 검색</button>
+        </div>
+        <div class="tab-panel active" data-tab="cond">
+          <div class="search-bar card">
+            <div class="search-field"><label>법원</label><select><option>전체</option></select></div>
+            <div class="search-field"><label>범죄유형</label><select><option>강도치상</option></select></div>
+            <div class="search-field"><label>선고형 범위</label><input placeholder="예: 30~50개월"></div>
+            <div class="search-field"><label>선고일</label><input type="date"></div>
+            <button class="btn btn-dark">검색</button>
+          </div>
+        </div>
+        <div class="tab-panel" data-tab="natural">
+          <div class="card" style="margin-bottom:18px;">
+            <input style="width:100%; padding:12px 14px; border:1px solid var(--line-strong); border-radius:2px;" placeholder='예: "강도치상 사건에서 피해자와 합의한 경우"'>
+          </div>
+        </div>
+        <div class="tab-panel" data-tab="case-based">
+          <div class="card" style="margin-bottom:18px; font-size:13px; color:var(--text-muted);">현재 열람 중인 사건(2026고합1042)과 유사한 판결문을 검색합니다.</div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="mono" style="font-size:12px; color:var(--text-muted);">2025고합2210</span>
+              <span class="ai-badge">유사도 91%</span>
+            </div>
+            <div style="font-size:13px; font-weight:500; margin-bottom:6px;">강도상해 · 서울중앙지법</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">선고형: 징역 40개월 · 2025.11.02</div>
+            <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.7;">피해자와 합의 후 감형된 사례로, 본건과 범행 수법이 유사함.</p>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="mono" style="font-size:12px; color:var(--text-muted);">2025고합1987</span>
+              <span class="ai-badge">유사도 86%</span>
+            </div>
+            <div style="font-size:13px; font-weight:500; margin-bottom:6px;">강도치상 · 인천지법</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">선고형: 징역 36개월 · 2025.09.18</div>
+            <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.7;">동종 전과 없음, 초범 감경 적용 사례.</p>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="mono" style="font-size:12px; color:var(--text-muted);">2024고합3312</span>
+              <span class="ai-badge">유사도 79%</span>
+            </div>
+            <div style="font-size:13px; font-weight:500; margin-bottom:6px;">강도상해 · 수원지법</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">선고형: 징역 48개월 · 2024.12.05</div>
+            <p style="font-size:12.5px; color:var(--ink-soft); line-height:1.7;">재범 위험성이 높게 평가되어 가중된 사례.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== STATISTICS ========== -->
+      <section class="page" id="page-statistics">
+        <div class="page-head">
+          <div class="eyebrow">Analytics</div>
+          <h2>형량통계</h2>
+          <p>범죄유형·법원별 형량 분포와 추이를 확인하세요.</p>
+        </div>
+        <div class="search-bar card">
+          <div class="search-field"><label>기간</label><select><option>최근 1년</option></select></div>
+          <div class="search-field"><label>법원</label><select><option>전체</option></select></div>
+          <div class="search-field"><label>범죄유형</label><select><option>강도치상</option></select></div>
+          <button class="btn btn-outline" style="margin-left:auto;">CSV 내보내기</button>
+          <button class="btn btn-outline">Excel</button>
+          <button class="btn btn-outline">PDF</button>
+        </div>
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="section-title">형량분포 히스토그램</div>
+            <div class="bar-chart">
+              <div class="bar" style="height:30%"><b>~24개월</b></div>
+              <div class="bar" style="height:55%"><b>25~36</b></div>
+              <div class="bar" style="height:85%"><b>37~48</b></div>
+              <div class="bar" style="height:60%"><b>49~60</b></div>
+              <div class="bar" style="height:20%"><b>61+</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title">법원별 평균형량 비교</div>
+            <div class="bar-chart">
+              <div class="bar" style="height:70%; background:linear-gradient(180deg,var(--brass-soft),var(--brass));"><b>서울중앙</b></div>
+              <div class="bar" style="height:62%; background:linear-gradient(180deg,var(--brass-soft),var(--brass));"><b>인천</b></div>
+              <div class="bar" style="height:78%; background:linear-gradient(180deg,var(--brass-soft),var(--brass));"><b>수원</b></div>
+              <div class="bar" style="height:55%; background:linear-gradient(180deg,var(--brass-soft),var(--brass));"><b>부산</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title">세부 데이터</div>
+          <table>
+            <tr><th>사건번호</th><th>법원</th><th>범죄유형</th><th>선고형</th></tr>
+            <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2025고합2210</td><td>서울중앙</td><td>강도상해</td><td>40개월</td></tr>
+            <tr class="row-click" onclick="goPage('case-detail')"><td class="mono">2025고합1987</td><td>인천</td><td>강도치상</td><td>36개월</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- ========== LAW SEARCH ========== -->
+      <section class="page" id="page-lawsearch">
+        <div class="page-head">
+          <div class="eyebrow">Reference</div>
+          <h2>법령·양형기준 검색</h2>
+          <p>시점 기준을 선택해 해당 시점의 적용 버전을 확인할 수 있습니다.</p>
+        </div>
+        <div class="search-bar card">
+          <div class="search-field" style="flex:2;"><label>키워드</label><input placeholder="예: 강도상해, 제337조"></div>
+          <div class="search-field"><label>구분</label><select><option>전체</option><option>법령</option><option>양형기준</option></select></div>
+          <div class="search-field"><label>시점 기준</label><select><option>선고시</option><option>공소제기시</option><option>특정일</option></select></div>
+          <button class="btn btn-dark">검색</button>
+        </div>
+        <div class="grid" style="grid-template-columns:1.3fr 1fr;">
+          <div class="card">
+            <div class="section-title">형법 제337조 (강도상해, 치상)</div>
+            <p style="font-size:13px; color:var(--ink-soft); line-height:1.9;">제333조 내지 제336조의 죄를 범한 자가 사람을 상해하거나 상해에 이르게 한 때에는 무기 또는 7년 이상의 징역에 처한다.</p>
+            <div class="hairline"></div>
+            <div class="section-title">개정이력</div>
+            <div style="font-size:12.5px; color:var(--text-muted); line-height:2;">
+              <div>● 2024.01.01 시행 — 현행</div>
+              <div>○ 2016.03.15 시행 — 이전 버전</div>
+            </div>
+            <button class="btn btn-outline btn-sm" style="margin-top:8px;">두 버전 비교 (diff)</button>
+          </div>
+          <div class="card">
+            <div class="section-title">관련 양형기준</div>
+            <table>
+              <tr><td>강도상해·치상</td><td class="mono">4~7년</td></tr>
+              <tr><td>가중영역</td><td class="mono">6~9년</td></tr>
+            </table>
+            <div class="hairline"></div>
+            <button class="btn btn-outline btn-sm">⭐ 즐겨찾기 추가</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== ADMIN ========== -->
+      <section class="page" id="page-admin">
+        <div class="page-head">
+          <div class="eyebrow">Administration</div>
+          <h2>시스템 관리</h2>
+          <p>기준데이터, 권한, 운영 현황을 관리합니다.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab(this,'a-data')">기준데이터 관리</button>
+          <button class="tab-btn" onclick="switchTab(this,'a-perm')">권한관리</button>
+          <button class="tab-btn" onclick="switchTab(this,'a-mon')">운영모니터링</button>
+        </div>
+        <div class="tab-panel active" data-tab="a-data">
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="section-title">데이터 적재</div>
+              <div style="border:1.5px dashed var(--line-strong); border-radius:4px; padding:26px; text-align:center; color:var(--text-muted); font-size:13px;">양형기준 데이터 Excel/JSON 파일을 끌어다 놓거나 클릭하여 업로드</div>
+              <button class="btn btn-dark btn-sm" style="margin-top:12px;">적재 실행</button>
+            </div>
+            <div class="card">
+              <div class="section-title">AI 모델 관리</div>
+              <table><tr><th>모델</th><th>버전</th><th>상태</th></tr>
+              <tr><td>문서이해</td><td class="mono">v2.3</td><td><span class="status-pill status-sentenced">정상</span></td></tr>
+              <tr><td>추천 엔진</td><td class="mono">v1.8</td><td><span class="status-pill status-sentenced">정상</span></td></tr>
+              <tr><td>생성형 AI</td><td class="mono">v3.0</td><td><span class="status-pill status-hearing">배포중</span></td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="tab-panel" data-tab="a-perm">
+          <div class="card">
+            <div class="section-title">사용자 목록</div>
+            <table>
+              <tr><th>사용자명</th><th>역할</th><th>소속법원</th><th>마지막 로그인</th></tr>
+              <tr><td>김OO</td><td>법관</td><td>서울중앙지법</td><td>오늘 10:24</td></tr>
+              <tr><td>이OO</td><td>양형자료분석관</td><td>서울중앙지법</td><td>어제</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="tab-panel" data-tab="a-mon">
+          <div class="grid grid-3">
+            <div class="stat-card"><div class="label">API 평균 응답시간</div><div class="value">182ms</div></div>
+            <div class="stat-card"><div class="label">에러율</div><div class="value">0.03%</div></div>
+            <div class="stat-card"><div class="label">DB 연결 상태</div><div class="value" style="font-size:16px; color:var(--ai);">정상</div></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function selectRole(el){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+function doLogin(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-shell').classList.add('active');
+}
+function doLogout(){
+  document.getElementById('app-shell').classList.remove('active');
+  document.getElementById('login-screen').style.display='flex';
+}
+const pageTitles = {
+  dashboard:'대시보드', cases:'사건 조회', 'case-detail':'2026고합1042 · 사건 상세',
+  sentencing:'2026고합1042 · 양형기준 입력', simulation:'2026고합1042 · 시뮬레이션 결과',
+  reasoning:'2026고합1042 · 양형의 이유 생성', review:'2026고합1042 · 판결문 검토',
+  similar:'유사판결문 검색', statistics:'형량통계', lawsearch:'법령·양형기준 검색', admin:'시스템 관리'
+};
+function goPage(name, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const target = el || document.querySelector('.nav-item[data-page="'+name+'"]');
+  if(target) target.classList.add('active');
+  document.getElementById('breadcrumb').innerHTML = '<b>'+pageTitles[name]+'</b>';
+  document.querySelector('.content').scrollTop = 0;
+  window.scrollTo(0,0);
+}
+function switchTab(el, tab){
+  const tabsRow = el.parentElement;
+  tabsRow.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const panelsContainer = tabsRow.parentElement;
+  panelsContainer.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  const panel = panelsContainer.querySelector('.tab-panel[data-tab="'+tab+'"]');
+  if(panel) panel.classList.add('active');
+}
+// draggable balance handle (simulation)
+document.addEventListener('DOMContentLoaded', ()=>{
+  const handle = document.querySelector('.balance-handle');
+  const marker = document.querySelector('.balance-marker.result');
+  const track = document.querySelector('.balance-track');
+  if(!handle) return;
+  let dragging=false;
+  handle.addEventListener('mousedown', ()=>dragging=true);
+  window.addEventListener('mouseup', ()=>dragging=false);
+  window.addEventListener('mousemove', (e)=>{
+    if(!dragging) return;
+    const rect = track.getBoundingClientRect();
+    let pct = ((e.clientX-rect.left)/rect.width)*100;
+    pct = Math.max(0, Math.min(100, pct));
+    handle.style.left = pct+'%';
+    marker.style.left = pct+'%';
+    const months = Math.round(12 + (pct/100)*(120-12));
+    marker.querySelector('.m-value').textContent = months+'개월';
+  });
+});
+</script>
+</body>
+</html>
